@@ -22,6 +22,7 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 
 	"github.com/maplerime/cl-query/pkg/services"
 )
@@ -78,7 +79,7 @@ func (a *ZoneAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface{
 
 	// name查询
 	if filters.Name != "" {
-		conditions = append(conditions, fmt.Sprintf("name like '%%%s%%'", filters.Name))
+		conditions = append(conditions, fmt.Sprintf("name like %s", pq.QuoteLiteral("%"+filters.Name+"%")))
 		logger.Debugf("Added name filter: %s", filters.Name)
 	}
 

@@ -22,6 +22,7 @@ import (
 	. "github.com/maplerime/cl-query/pkg/common"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 
 	"github.com/maplerime/cl-query/pkg/services"
 )
@@ -93,7 +94,7 @@ func (a *VolumeAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interfac
 
 	// 名称查询
 	if filters.Name != "" {
-		conditions = append(conditions, fmt.Sprintf("name like '%%%s%%'", filters.Name))
+		conditions = append(conditions, fmt.Sprintf("name like %s", pq.QuoteLiteral("%"+filters.Name+"%")))
 		logger.Debugf("Added name filter: %s", filters.Name)
 	}
 

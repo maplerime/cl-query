@@ -21,6 +21,7 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 
 	"github.com/maplerime/cl-query/pkg/services"
 )
@@ -99,7 +100,7 @@ func (a *HyperAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface
 
 	// hostname查询
 	if filters.Hostname != "" {
-		conditions = append(conditions, fmt.Sprintf("hostname like '%%%s%%'", filters.Hostname))
+		conditions = append(conditions, fmt.Sprintf("hostname like %s", pq.QuoteLiteral("%"+filters.Hostname+"%")))
 		logger.Debugf("Added hostname filter: %s", filters.Hostname)
 	}
 

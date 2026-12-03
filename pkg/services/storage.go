@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"web/src/model"
 
+	"github.com/lib/pq"
 	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/dbs"
 )
@@ -28,7 +29,7 @@ func (a *ImageStorageAdmin) List(offset, limit int64, order string, image *model
 	}
 
 	if query != "" {
-		query = fmt.Sprintf("pool_id = '%s'", query)
+		query = fmt.Sprintf("pool_id = %s", pq.QuoteLiteral(query))
 	}
 
 	storages = []*model.ImageStorage{}

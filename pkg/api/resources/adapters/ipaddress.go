@@ -22,6 +22,7 @@ import (
 	. "github.com/maplerime/cl-query/pkg/common"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 	"github.com/maplerime/cl-query/pkg/services"
 )
 
@@ -93,7 +94,7 @@ func (a *AddressAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interfa
 
 	// IP地址模糊匹配
 	if filters.Address != "" {
-		conditions = append(conditions, fmt.Sprintf("address like '%%%s%%'", filters.Address))
+		conditions = append(conditions, fmt.Sprintf("address like %s", pq.QuoteLiteral("%"+filters.Address+"%")))
 		logger.Debugf("Added address filter: %s", filters.Address)
 	}
 
@@ -111,7 +112,7 @@ func (a *AddressAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interfa
 
 	// 类型查询
 	if filters.Type != "" {
-		conditions = append(conditions, fmt.Sprintf("type = '%s'", filters.Type))
+		conditions = append(conditions, fmt.Sprintf("type = %s", pq.QuoteLiteral(filters.Type)))
 		logger.Debugf("Added type filter: %s", filters.Type)
 	}
 
