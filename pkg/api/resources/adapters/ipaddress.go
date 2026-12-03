@@ -73,6 +73,17 @@ func NewAddressAdapter() *AddressAdapter {
 	}
 }
 
+// canListSubnetAddresses 判断调用者能否查看子网地址：管理员不限，其他成员只能查本组织的 internal 子网
+func canListSubnetAddresses(memberShip *MemberShip, subnet *model.Subnet) bool {
+	if subnet == nil {
+		return false
+	}
+	if memberShip.CheckPermission(model.Admin) {
+		return true
+	}
+	return subnet.Type == "internal" && memberShip.ValidateOwner(model.Reader, subnet.Owner)
+}
+
 func (a *AddressAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface{}) (query string, err error) {
 	logger.Debugf("Processing Address filters: %+v", filtersMap)
 	ctx := c.Request.Context()
@@ -87,6 +98,11 @@ func (a *AddressAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interfa
 	// 子网ID查询（必传）
 	subnet, err := a.subnetService.GetSubnetByUUID(ctx, filters.SubnetID)
 	if err != nil {
+		return
+	}
+	if !canListSubnetAddresses(GetMemberShip(ctx), subnet) {
+		logger.Errorf("Not authorized to list addresses of subnet %s", filters.SubnetID)
+		err = NewCLError(ErrPermissionDenied, "Not authorized to list addresses of the subnet", nil)
 		return
 	}
 	conditions = append(conditions, fmt.Sprintf("subnet_id = %d AND address != '%s'", subnet.ID, subnet.Gateway))
@@ -168,6 +184,11 @@ func (a *AddressAdapter) Get(c *gin.Context, id string) (resp interface{}, err e
 	ctx := c.Request.Context()
 	address, err := a.subnetService.GetAddressByUUID(ctx, id)
 	if err != nil {
+		return
+	}
+	if !canListSubnetAddresses(GetMemberShip(ctx), address.Subnet) {
+		logger.Errorf("Not authorized to get address %s", id)
+		err = NewCLError(ErrPermissionDenied, "Not authorized to get the address", nil)
 		return
 	}
 

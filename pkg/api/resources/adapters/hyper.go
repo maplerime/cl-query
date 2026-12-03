@@ -23,6 +23,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/lib/pq"
 
+	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/services"
 )
 
@@ -86,6 +87,15 @@ func NewHyperAdapter() *HyperAdapter {
 		instanceService: &services.InstanceAdmin{},
 		zoneService:     &services.ZoneAdmin{},
 	}
+}
+
+func (a *HyperAdapter) CheckPermission(ctx context.Context) error {
+	memberShip := GetMemberShip(ctx)
+	if !memberShip.CheckPermission(model.Admin) {
+		logger.Error("Not authorized to access hypers")
+		return NewCLError(ErrPermissionDenied, "Not authorized to access hypers", nil)
+	}
+	return nil
 }
 
 func (a *HyperAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface{}) (query string, err error) {
