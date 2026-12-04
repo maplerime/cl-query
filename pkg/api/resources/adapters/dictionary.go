@@ -20,7 +20,6 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
-	"github.com/lib/pq"
 
 	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/services"
@@ -73,22 +72,22 @@ func (a *DictionaryAdapter) MakeQuery(c *gin.Context, filtersMap map[string]inte
 	var conditions []string
 
 	if filters.Category != "" {
-		conditions = append(conditions, fmt.Sprintf("category = %s", pq.QuoteLiteral(filters.Category)))
+		conditions = append(conditions, fmt.Sprintf("category = '%s'", filters.Category))
 		logger.Debugf("Added category filter: %s", filters.Category)
 	}
 
 	if filters.Name != "" {
-		conditions = append(conditions, fmt.Sprintf("name like %s", pq.QuoteLiteral("%"+filters.Name+"%")))
+		conditions = append(conditions, fmt.Sprintf("name like '%%%s%%'", filters.Name))
 		logger.Debugf("Added name filter: %s", filters.Name)
 	}
 
 	if filters.Value != "" {
-		conditions = append(conditions, fmt.Sprintf("value like %s", pq.QuoteLiteral("%"+filters.Value+"%")))
+		conditions = append(conditions, fmt.Sprintf("value like '%%%s%%'", filters.Value))
 		logger.Debugf("Added value filter: %s", filters.Value)
 	}
 
 	if filters.Keyword != "" {
-		conditions = append(conditions, fmt.Sprintf("(name like %[1]s OR value like %[1]s)", pq.QuoteLiteral("%"+filters.Keyword+"%")))
+		conditions = append(conditions, fmt.Sprintf("(name like '%%%s%%' OR value like '%%%s%%')", filters.Keyword, filters.Keyword))
 		logger.Debugf("Added keyword filter: %s", filters.Keyword)
 	}
 

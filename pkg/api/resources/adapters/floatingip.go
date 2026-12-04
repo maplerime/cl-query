@@ -20,7 +20,6 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
-	"github.com/lib/pq"
 	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/services"
 )
@@ -106,11 +105,7 @@ func (a *FloatingIPAdapter) MakeQuery(c *gin.Context, filtersMap map[string]inte
 
 	if filters.UUIDs != nil {
 		if len(filters.UUIDs) > 0 {
-			uuids := make([]string, len(filters.UUIDs))
-			for i, u := range filters.UUIDs {
-				uuids[i] = pq.QuoteLiteral(u)
-			}
-			conditions = append(conditions, fmt.Sprintf("uuid IN (%s)", strings.Join(uuids, ",")))
+			conditions = append(conditions, fmt.Sprintf("uuid IN ('%s')", strings.Join(filters.UUIDs, "','")))
 			logger.Debugf("Added UUIDs filter: %v", filters.UUIDs)
 		} else {
 			conditions = append(conditions, "1=0")
@@ -119,7 +114,7 @@ func (a *FloatingIPAdapter) MakeQuery(c *gin.Context, filtersMap map[string]inte
 
 	if filters.Name != "" {
 		// fip_address | int_address | name
-		conditions = append(conditions, fmt.Sprintf("(fip_address like %[1]s OR int_address like %[1]s OR name like %[1]s)", pq.QuoteLiteral("%"+filters.Name+"%")))
+		conditions = append(conditions, fmt.Sprintf("(fip_address like '%%%s%%' OR int_address like '%%%s%%' OR name like '%%%s%%')", filters.Name, filters.Name, filters.Name))
 		logger.Debugf("Added name filter: %s", filters.Name)
 	}
 
@@ -144,7 +139,7 @@ func (a *FloatingIPAdapter) MakeQuery(c *gin.Context, filtersMap map[string]inte
 	}
 
 	if filters.Type != "" {
-		conditions = append(conditions, fmt.Sprintf("type = %s", pq.QuoteLiteral(filters.Type)))
+		conditions = append(conditions, fmt.Sprintf("type = '%s'", filters.Type))
 		logger.Debugf("Added type filter: %s", filters.Type)
 	}
 
