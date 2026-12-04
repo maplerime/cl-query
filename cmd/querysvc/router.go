@@ -73,6 +73,7 @@ func ContextMiddleware() gin.HandlerFunc {
 func NewRouter(ctx *context.Context) *gin.Engine {
 	logger.Debugf("Entry: context: %+v", ctx)
 	r := gin.Default()
+	middleware.TrustLocalProxy(r)
 	r.Use(ContextMiddleware())
 	r.Use(middleware.Logger())
 	r.Use(middleware.Cors())

@@ -9,6 +9,7 @@ package middleware
 
 import (
 	"net/http"
+	"net/netip"
 	"web/src/model"
 
 	"github.com/maplerime/cl-query/pkg/services"
@@ -26,6 +27,15 @@ var userAdmin = &services.UserAdmin{}
 var orgAdmin = &services.OrgAdmin{}
 var apiKeyAdmin = &services.APIKeyAdmin{}
 
+// TrustLocalProxy makes c.ClientIP() read X-Real-IP only from a loopback peer.
+func TrustLocalProxy(r *gin.Engine) {
+	// The bundled Nginx proxy connects over loopback and overwrites X-Real-IP.
+	r.RemoteIPHeaders = []string{"X-Real-IP"}
+	if err := r.SetTrustedProxies([]string{"127.0.0.1", "::1"}); err != nil {
+		panic(err)
+	}
+}
+
 func Authorize() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if apiKeyStr := c.Request.Header.Get("X-API-Key"); apiKeyStr != "" {
@@ -41,7 +51,13 @@ func Authorize() gin.HandlerFunc {
 // user and org, injects it into the request context, and continues the chain.
 // On any failure it writes an error response and aborts the request.
 func authorizeWithAPIKey(c *gin.Context, fullKey string) {
-	apiKey, err := apiKeyAdmin.ValidateAPIKey(fullKey)
+	clientIP := c.ClientIP()
+	if clientIP == "" {
+		// Gin's client IP parser omits scoped IPv6 peers such as fe80::1%eth0.
+		clientIP = c.RemoteIP()
+	}
+	sourceIP, _ := netip.ParseAddr(clientIP)
+	apiKey, err := apiKeyAdmin.ValidateAPIKey(fullKey, sourceIP)
 	if err != nil {
 		// Error handling: key invalid / not found / disabled / expired.
 		logger.Errorf("API key validation failed: %v", err)
