@@ -21,7 +21,9 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 
+	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/services"
 )
 
@@ -87,6 +89,15 @@ func NewHyperAdapter() *HyperAdapter {
 	}
 }
 
+func (a *HyperAdapter) CheckPermission(ctx context.Context) error {
+	memberShip := GetMemberShip(ctx)
+	if !memberShip.CheckPermission(model.Admin) {
+		logger.Error("Not authorized to access hypers")
+		return NewCLError(ErrPermissionDenied, "Not authorized to access hypers", nil)
+	}
+	return nil
+}
+
 func (a *HyperAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface{}) (query string, err error) {
 	logger.Debugf("Processing Hyper filters: %+v", filtersMap)
 
@@ -99,7 +110,7 @@ func (a *HyperAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface
 
 	// hostname查询
 	if filters.Hostname != "" {
-		conditions = append(conditions, fmt.Sprintf("hostname like '%%%s%%'", filters.Hostname))
+		conditions = append(conditions, fmt.Sprintf("hostname like %s", pq.QuoteLiteral("%"+filters.Hostname+"%")))
 		logger.Debugf("Added hostname filter: %s", filters.Hostname)
 	}
 
