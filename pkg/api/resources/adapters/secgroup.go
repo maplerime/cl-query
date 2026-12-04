@@ -22,7 +22,6 @@ import (
 	. "github.com/maplerime/cl-query/pkg/common"
 
 	"github.com/gin-gonic/gin"
-	"github.com/lib/pq"
 	"github.com/maplerime/cl-query/pkg/services"
 )
 
@@ -77,13 +76,13 @@ func (a *SecurityGroupAdapter) MakeQuery(c *gin.Context, filtersMap map[string]i
 	var conditions []string
 
 	if filters.Name != "" {
-		conditions = append(conditions, fmt.Sprintf("name like %s", pq.QuoteLiteral("%"+filters.Name+"%")))
+		conditions = append(conditions, fmt.Sprintf("name like '%%%s%%'", filters.Name))
 		logger.Debugf("Added name filter: %s", filters.Name)
 	}
 
 	// name精准匹配
 	if filters.ExactName != "" {
-		conditions = append(conditions, fmt.Sprintf("name = %s", pq.QuoteLiteral(filters.ExactName)))
+		conditions = append(conditions, fmt.Sprintf("name = '%s'", filters.ExactName))
 		logger.Debugf("Added exact name filter: %s", filters.ExactName)
 	}
 

@@ -17,7 +17,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"web/src/model"
 
 	"github.com/gin-gonic/gin"
 	. "github.com/maplerime/cl-query/pkg/common"
@@ -89,10 +88,6 @@ type ResourceStatisticsResponse struct {
 // @Router /statistics/resources [get]
 func (api *StatisticsAPI) Resources(c *gin.Context) {
 	ctx := c.Request.Context()
-	if !GetMemberShip(ctx).CheckPermission(model.Admin) {
-		ErrorResponse(c, http.StatusForbidden, "Access denied", NewCLError(ErrPermissionDenied, "Not authorized for this operation", nil))
-		return
-	}
 
 	// 计算节点总数
 	hyperAdmin := &services.HyperAdmin{}
