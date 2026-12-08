@@ -20,6 +20,7 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 	. "github.com/maplerime/cl-query/pkg/common"
 
 	"github.com/maplerime/cl-query/pkg/services"
@@ -109,14 +110,14 @@ func (a *MigrationAdapter) MakeQuery(c *gin.Context, filtersMap map[string]inter
 	// 不过滤软删除：迁移记录是历史数据，实例删除后仍需按 hostname 搜到其迁移历史
 	if filters.Hostname != "" {
 		conditions = append(conditions, fmt.Sprintf(
-			"instance_id IN (SELECT id FROM instances WHERE hostname LIKE '%%%s%%')",
-			filters.Hostname))
+			"instance_id IN (SELECT id FROM instances WHERE hostname LIKE %s)",
+			pq.QuoteLiteral("%"+filters.Hostname+"%")))
 		logger.Debugf("Added instance hostname filter: %s", filters.Hostname)
 	}
 
 	// status 精确过滤
 	if filters.Status != "" {
-		conditions = append(conditions, fmt.Sprintf("status = '%s'", filters.Status))
+		conditions = append(conditions, fmt.Sprintf("status = %s", pq.QuoteLiteral(filters.Status)))
 		logger.Debugf("Added status filter: %s", filters.Status)
 	}
 
