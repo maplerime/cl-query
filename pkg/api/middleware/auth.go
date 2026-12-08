@@ -77,11 +77,47 @@ func authorizeWithAPIKey(c *gin.Context, fullKey string) {
 		c.Abort()
 		return
 	}
+	reqUser := memberShip.UserName
+	reqOrg := memberShip.OrgName
+	realUser := c.Request.Header.Get("X-Resource-User")
+	realOrg := c.Request.Header.Get("X-Resource-Org")
+	if realUser != "" || realOrg != "" {
+		if reqUser != "admin" {
+			ErrorResponse(c, http.StatusUnauthorized, "Not authorized to change resource owner", nil)
+			c.Abort()
+			return
+		}
+	}
+	if realUser == "" {
+		realUser = reqUser
+		realOrg = reqOrg
+	}
+	user, err := userAdmin.GetUserByName(realUser)
+	if err != nil {
+		ErrorResponse(c, http.StatusBadRequest, "Invalid resource user", err)
+		c.Abort()
+		return
+	}
+	if realOrg == "" {
+		realOrg = realUser
+	}
+	org, err := orgAdmin.GetOrgByName(realOrg)
+	if err != nil {
+		ErrorResponse(c, http.StatusBadRequest, "Invalid resource org", err)
+		c.Abort()
+		return
+	}
+	memberShip, err = GetDBMemberShip(user.ID, org.ID)
+	if err != nil {
+		ErrorResponse(c, http.StatusBadRequest, "Invalid resource user with org membership", err)
+		c.Abort()
+		return
+	}
 	// Branch: same as the JWT / Web path — elevate the built-in admin user to the
 	// Admin role. Its member record is Role=Owner, and GetWhere() only returns the
 	// unscoped (all-rows) clause when Role==Admin, so without this an admin's API
 	// key would be confined to the admin org.
-	if memberShip.UserName == "admin" {
+	if realUser == "admin" {
 		memberShip.Role = model.Admin
 	}
 	logger.Debugf("Authorized via API key %s, user: %s, org: %s, role: %d",
