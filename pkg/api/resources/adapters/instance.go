@@ -22,6 +22,7 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/services"
 )
@@ -110,19 +111,23 @@ func (a *InstanceAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interf
 
 	// hostname查询
 	if filters.Hostname != "" {
-		conditions = append(conditions, fmt.Sprintf("instances.hostname like '%%%s%%'", filters.Hostname))
+		conditions = append(conditions, fmt.Sprintf("instances.hostname like %s", pq.QuoteLiteral("%"+filters.Hostname+"%")))
 		logger.Debugf("Added hostname filter: %s", filters.Hostname)
 	}
 
 	// 状态查询
 	if filters.Status != "" {
-		conditions = append(conditions, fmt.Sprintf("instances.status = '%s'", filters.Status))
+		conditions = append(conditions, fmt.Sprintf("instances.status = %s", pq.QuoteLiteral(filters.Status)))
 		logger.Debugf("Added status filter: %s", filters.Status)
 	}
 
 	// 状态批量查询
 	if filters.Statuses != nil && len(filters.Statuses) > 0 {
-		conditions = append(conditions, fmt.Sprintf("instances.status IN ('%s')", strings.Join(filters.Statuses, "','")))
+		statuses := make([]string, len(filters.Statuses))
+		for i, s := range filters.Statuses {
+			statuses[i] = pq.QuoteLiteral(s)
+		}
+		conditions = append(conditions, fmt.Sprintf("instances.status IN (%s)", strings.Join(statuses, ",")))
 		logger.Debugf("Added status batch filter: %v", filters.Statuses)
 	}
 
@@ -215,15 +220,15 @@ func (a *InstanceAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interf
 	// 关键字查询
 	if filters.Keyword != "" {
 		keywordCondition := fmt.Sprintf(`(
-			instances.hostname LIKE '%%%s%%' OR
-			organizations.name LIKE '%%%s%%' OR
-			interfaces.mac_addr LIKE '%%%s%%' OR
-			addresses.address LIKE '%%%s%%' OR
-			addresses2.address LIKE '%%%s%%' OR
-			floating_ips.fip_address LIKE '%%%s%%' OR
-			floating_ips.int_address LIKE '%%%s%%' OR
-			site_addresses.address LIKE '%%%s%%'
-		)`, filters.Keyword, filters.Keyword, filters.Keyword, filters.Keyword, filters.Keyword, filters.Keyword, filters.Keyword, filters.Keyword)
+			instances.hostname LIKE %[1]s OR
+			organizations.name LIKE %[1]s OR
+			interfaces.mac_addr LIKE %[1]s OR
+			addresses.address LIKE %[1]s OR
+			addresses2.address LIKE %[1]s OR
+			floating_ips.fip_address LIKE %[1]s OR
+			floating_ips.int_address LIKE %[1]s OR
+			site_addresses.address LIKE %[1]s
+		)`, pq.QuoteLiteral("%"+filters.Keyword+"%"))
 		conditions = append(conditions, keywordCondition)
 		logger.Debugf("Added keyword filter: %s", filters.Keyword)
 	}

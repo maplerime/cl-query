@@ -20,6 +20,7 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 
 	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/services"
@@ -47,10 +48,10 @@ type ImageListResponse struct {
 }
 
 type ImageFilters struct {
-	UUIDs  []string `json:"uuids,omitempty" binding:"omitempty,dive,uuid"`
-	Name   string   `json:"name,omitempty"`
-	Status string   `json:"status,omitempty" binding:"omitempty"`
-	IsRescue *bool  `json:"is_rescue,omitempty"`
+	UUIDs    []string `json:"uuids,omitempty" binding:"omitempty,dive,uuid"`
+	Name     string   `json:"name,omitempty"`
+	Status   string   `json:"status,omitempty" binding:"omitempty"`
+	IsRescue *bool    `json:"is_rescue,omitempty"`
 }
 
 type ImageAdapter struct {
@@ -77,7 +78,7 @@ func (a *ImageAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface
 
 	// name查询
 	if filters.Name != "" {
-		conditions = append(conditions, fmt.Sprintf("name like '%%%s%%'", filters.Name))
+		conditions = append(conditions, fmt.Sprintf("name like %s", pq.QuoteLiteral("%"+filters.Name+"%")))
 		logger.Debugf("Added name filter: %s", filters.Name)
 	}
 
@@ -93,7 +94,7 @@ func (a *ImageAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface
 
 	// 状态查询
 	if filters.Status != "" {
-		conditions = append(conditions, fmt.Sprintf("status = '%s'", filters.Status))
+		conditions = append(conditions, fmt.Sprintf("status = %s", pq.QuoteLiteral(filters.Status)))
 		logger.Debugf("Added status filter: %s", filters.Status)
 	}
 

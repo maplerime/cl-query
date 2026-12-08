@@ -20,6 +20,7 @@ import (
 	"web/src/model"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 	. "github.com/maplerime/cl-query/pkg/common"
 	"github.com/maplerime/cl-query/pkg/services"
 )
@@ -113,9 +114,9 @@ func subnetOrderClause(order string) string {
 
 func subnetNameCondition(name string) string {
 	return fmt.Sprintf(
-		"(subnets.name LIKE '%%%s%%' OR EXISTS (SELECT 1 FROM addresses a2 "+
-			"WHERE a2.subnet_id = subnets.id AND a2.deleted_at IS NULL AND a2.address LIKE '%%%s%%'))",
-		name, name)
+		"(subnets.name LIKE %[1]s OR EXISTS (SELECT 1 FROM addresses a2 "+
+			"WHERE a2.subnet_id = subnets.id AND a2.deleted_at IS NULL AND a2.address LIKE %[1]s))",
+		pq.QuoteLiteral("%"+name+"%"))
 }
 
 func (a *SubnetAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interface{}) (query string, err error) {
@@ -137,7 +138,11 @@ func (a *SubnetAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interfac
 	// UUIDS
 	if filters.UUIDs != nil {
 		if len(filters.UUIDs) > 0 {
-			conditions = append(conditions, fmt.Sprintf("subnets.uuid IN ('%s')", strings.Join(filters.UUIDs, "','")))
+			uuids := make([]string, len(filters.UUIDs))
+			for i, u := range filters.UUIDs {
+				uuids[i] = pq.QuoteLiteral(u)
+			}
+			conditions = append(conditions, fmt.Sprintf("subnets.uuid IN (%s)", strings.Join(uuids, ",")))
 			logger.Debugf("Added UUIDs filter: %v", filters.UUIDs)
 		} else {
 			conditions = append(conditions, "1=0")
@@ -181,10 +186,10 @@ func (a *SubnetAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interfac
 	if filters.SubType1 != "" || filters.SubType2 != "" {
 		var dictConds []string
 		if filters.SubType1 != "" {
-			dictConds = append(dictConds, fmt.Sprintf("d.sub_type1 = '%s'", filters.SubType1))
+			dictConds = append(dictConds, fmt.Sprintf("d.sub_type1 = %s", pq.QuoteLiteral(filters.SubType1)))
 		}
 		if filters.SubType2 != "" {
-			dictConds = append(dictConds, fmt.Sprintf("d.sub_type2 = '%s'", filters.SubType2))
+			dictConds = append(dictConds, fmt.Sprintf("d.sub_type2 = %s", pq.QuoteLiteral(filters.SubType2)))
 		}
 		subQuery := fmt.Sprintf(
 			"subnets.group_id IN (SELECT ig.id FROM ip_groups ig "+
@@ -198,7 +203,7 @@ func (a *SubnetAdapter) MakeQuery(c *gin.Context, filtersMap map[string]interfac
 	if len(filters.Types) > 0 {
 		types := make([]string, len(filters.Types))
 		for i, t := range filters.Types {
-			types[i] = fmt.Sprintf("'%s'", t)
+			types[i] = pq.QuoteLiteral(t)
 		}
 		conditions = append(conditions, fmt.Sprintf("subnets.type IN (%s)", strings.Join(types, ",")))
 		logger.Debugf("Added types filter: %v", filters.Types)
