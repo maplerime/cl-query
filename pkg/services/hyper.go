@@ -10,10 +10,10 @@ package services
 import (
 	"context"
 	"strings"
-	"web/src/dbs"
 	"web/src/model"
 
 	. "github.com/maplerime/cl-query/pkg/common"
+	"github.com/maplerime/cl-query/pkg/dbs"
 )
 
 // hyperOrderFields 将 API 排序字段名映射到基于 LEFT JOIN resources 的 SQL 表达式。
