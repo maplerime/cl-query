@@ -66,19 +66,19 @@ image_latest=$(cat image.latest)
 rm -rf ${WORKDIR}
 
 # push image with tag
-docker tag ${image_latest} reg-staging.raksmart.com:8443/petacloud/${image_latest} && \
-    docker login -u petacloud -p BWjA4Il2KAJHtAFYIpu4 reg-staging.raksmart.com:8443 && \
-    docker push reg-staging.raksmart.com:8443/petacloud/${image_latest} && \
-    docker rmi reg-staging.raksmart.com:8443/petacloud/${image_latest}
+docker tag ${image_latest} reg-staging.raksmart.com/petacloud/${image_latest} && \
+    docker login -u petacloud -p BWjA4Il2KAJHtAFYIpu4 reg-staging.raksmart.com && \
+    docker push reg-staging.raksmart.com/petacloud/${image_latest} && \
+    docker rmi reg-staging.raksmart.com/petacloud/${image_latest}
 
 # push image with tag latest
-docker tag ${image_latest} reg-staging.raksmart.com:8443/petacloud/${image_name}${DEV_TAG} && \
-    docker login -u petacloud -p BWjA4Il2KAJHtAFYIpu4 reg-staging.raksmart.com:8443 && \
-    docker push reg-staging.raksmart.com:8443/petacloud/${image_name}${DEV_TAG} && \
-    docker rmi reg-staging.raksmart.com:8443/petacloud/${image_name}${DEV_TAG}
+docker tag ${image_latest} reg-staging.raksmart.com/petacloud/${image_name}${DEV_TAG} && \
+    docker login -u petacloud -p BWjA4Il2KAJHtAFYIpu4 reg-staging.raksmart.com && \
+    docker push reg-staging.raksmart.com/petacloud/${image_name}${DEV_TAG} && \
+    docker rmi reg-staging.raksmart.com/petacloud/${image_name}${DEV_TAG}
 
 # clean up
 docker rmi ${image_latest}
 
-echo "Image ${image_name} pushed to reg-staging.raksmart.com:8443/petacloud/${image_name}"
+echo "Image ${image_name} pushed to reg-staging.raksmart.com/petacloud/${image_name}"
 
